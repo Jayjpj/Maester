@@ -6,23 +6,31 @@ on:
       - main
 
   schedule:
-    # Daily at 7:30 UTC, change accordingly
-    - cron: "30 7 * * *"
+    - cron: "30 7 * * *" # Daily at 7:30 UTC
 
-  # Allows to run this workflow manually from the Actions tab
   workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
+      id-token: write   # ✅ Required for OIDC-based login
       contents: read
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Azure Login 🔐
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}        # 👈 Service Principal Client ID
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}        # 👈 Azure AD Tenant ID
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}  # 👈 Azure Subscription ID
+          # 🔑 This uses OIDC – no `client-secret` required if identity federation is configured
+
       - name: Run Maester 🔥
         id: maester
-        # Set the action version to a specific version, to keep using that exact version.
         uses: maester365/maester-action@main
         with:
           tenant_id: ${{ secrets.AZURE_TENANT_ID }}
@@ -31,8 +39,6 @@ jobs:
           include_private_tests: false
           include_exchange: false
           include_teams: false
-          # Set a specific version of the powershell module here or 'latest' or 'preview'
-          # check out https://www.powershellgallery.com/packages/Maester/
           maester_version: latest
           disable_telemetry: false
           step_summary: true
